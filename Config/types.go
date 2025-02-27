@@ -9,12 +9,13 @@ import (
 type TransportEnumType string
 
 const (
-	Tcp  TransportEnumType = "tcp"
-	Kcp  TransportEnumType = "kcp"
-	Ws   TransportEnumType = "ws"
-	H2   TransportEnumType = "http"
-	Quic TransportEnumType = "quic"
-	Grpc TransportEnumType = "grpc"
+	Tcp   TransportEnumType = "tcp"
+	Kcp   TransportEnumType = "kcp"
+	Ws    TransportEnumType = "ws"
+	H2    TransportEnumType = "http"
+	Quic  TransportEnumType = "quic"
+	Grpc  TransportEnumType = "grpc"
+	XHTTP TransportEnumType = "xhttp"
 )
 
 type FingerPrintEnumType string
@@ -63,6 +64,7 @@ type TransportType struct {
 	Sni           string              `json:"serverName"`
 	AllowInsecure bool                `json:"allowInsecure"`
 	FingerPrint   FingerPrintEnumType `json:"fingerPrint"`
+	ALPN          string              `json:"alpn"`
 }
 type ProfileType struct {
 	Protocol  ProtocolEnumType `json:"protocol"`

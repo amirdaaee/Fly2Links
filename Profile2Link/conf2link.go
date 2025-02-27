@@ -22,6 +22,7 @@ func vmessProfileLink(profile *LinkType) (string, error) {
 		"sni":  profile.Transport.Sni,
 		"tls":  profile.Transport.Tls,
 		"net":  string(profile.Transport.Net),
+		"alpn": profile.Transport.ALPN,
 	}
 	switch profile.Transport.Net {
 	case config.Tcp:
@@ -68,6 +69,7 @@ func trojanVlessProfileLink(profile *LinkType) (string, error) {
 	query.Add("security", profile.Transport.Tls)
 	query.Add("sni", profile.Transport.Sni)
 	query.Add("fp", string(profile.Transport.FingerPrint))
+	query.Add("alpn", profile.Transport.ALPN)
 	if profile.Transport.AllowInsecure {
 		query.Add("allowInsecure", "1")
 	}
