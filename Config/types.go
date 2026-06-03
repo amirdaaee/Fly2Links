@@ -65,6 +65,7 @@ type TransportType struct {
 	AllowInsecure bool                `json:"allowInsecure"`
 	FingerPrint   FingerPrintEnumType `json:"fingerPrint"`
 	ALPN          string              `json:"alpn"`
+	PeerCert      string              `json:"peerCert"`
 }
 type ProfileType struct {
 	Protocol  ProtocolEnumType `json:"protocol"`
