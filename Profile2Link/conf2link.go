@@ -1,107 +1,81 @@
-package config
+package profile2link
 
 import (
-	"os"
+	config "Fly2Links/Config"
+	b64 "encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/url"
 
 	log "github.com/sirupsen/logrus"
 )
 
-type TransportEnumType string
-
-const (
-	Tcp   TransportEnumType = "tcp"
-	Kcp   TransportEnumType = "kcp"
-	Ws    TransportEnumType = "ws"
-	H2    TransportEnumType = "http"
-	Quic  TransportEnumType = "quic"
-	Grpc  TransportEnumType = "grpc"
-	XHTTP TransportEnumType = "xhttp"
-)
-
-type FingerPrintEnumType string
-
-const (
-	Chrome     FingerPrintEnumType = "chrome"
-	Firefox    FingerPrintEnumType = "firefox"
-	Safari     FingerPrintEnumType = "safari"
-	Ios        FingerPrintEnumType = "ios"
-	Android    FingerPrintEnumType = "android"
-	Edge       FingerPrintEnumType = "edge"
-	X360       FingerPrintEnumType = "360"
-	Qq         FingerPrintEnumType = "qq"
-	Random     FingerPrintEnumType = "random"
-	Randomized FingerPrintEnumType = "randomized"
-)
-
-type ProtocolEnumType string
-
-const (
-	Vmess  ProtocolEnumType = "vmess"
-	Vless  ProtocolEnumType = "vless"
-	Trojan ProtocolEnumType = "trojan"
-)
-
-type FilePathType string
-type LogLevelType string
-
-type SettingsType struct {
-	ProfilePath FilePathType `env:"PROFILE_PATH" env-required:"true"`
-	LogLevel    LogLevelType `env:"LOG_LEVEL" env-default:"warning"`
-	PathPrefix  string       `env:"PATH_PREFIX" env-default:""`
-}
-
-type TransportType struct {
-	Net           TransportEnumType   `json:"network"`
-	HeaderType    string              `json:"headerType"`
-	Host          string              `json:"host"`
-	Path          string              `json:"path"`
-	Seed          string              `json:"seed"`
-	QuicSecurity  string              `json:"security"`
-	Key           string              `json:"key"`
-	Mode          string              `json:"mode"`
-	ServiceName   string              `json:"serviceName"`
-	Tls           string              `json:"tls"`
-	Sni           string              `json:"serverName"`
-	AllowInsecure bool                `json:"allowInsecure"`
-	FingerPrint   FingerPrintEnumType `json:"fingerPrint"`
-	ALPN          string              `json:"alpn"`
-	PeerCert      string              `json:"peerCert"`
-}
-type ProfileType struct {
-	Protocol  ProtocolEnumType `json:"protocol"`
-	Address   string           `json:"address"`
-	Port      int64            `json:"port"`
-	Id        string           `json:"-"`
-	AltId     int64            `json:"alterId"`
-	Flow      string           `json:"flow"`
-	Transport TransportType    `json:"transport"`
-	Remark    string           `json:"remark"`
-	Tags      []string         `json:"tags"`
-	Zone      []string         `json:"zone"`
-}
-
-// .............
-
-func (f *FilePathType) AsString() string {
-	return string(*f)
-}
-
-func (f *FilePathType) SetValue(s string) error {
-	_, err := os.Stat(s)
-	if os.IsNotExist(err) {
-		log.WithField("path", s).WithError(err)
-		return err
+func vmessProfileLink(profile *LinkType) (string, error) {
+	profileData := map[string]string{
+		"add":  profile.Address,
+		"port": fmt.Sprint(profile.Port),
+		"aid":  fmt.Sprint(profile.AltId),
+		"id":   profile.Id,
+		"ps":   profile.Remark,
+		"scy":  "auto",
+		"v":    "2",
+		"sni":  profile.Transport.Sni,
+		"tls":  profile.Transport.Tls,
+		"net":  string(profile.Transport.Net),
+		"alpn": profile.Transport.ALPN,
 	}
-	*f = FilePathType(s)
-	return nil
-}
-func (f *LogLevelType) SetValue(s string) error {
-	ll, err := log.ParseLevel(s)
+	switch profile.Transport.Net {
+	case config.Tcp:
+		profileData["type"] = profile.Transport.HeaderType
+		profileData["host"] = profile.Transport.Host
+		profileData["path"] = profile.Transport.Path
+	case config.Kcp:
+		profileData["type"] = profile.Transport.HeaderType
+		profileData["path"] = profile.Transport.Seed
+	case config.Ws, config.H2:
+		profileData["host"] = profile.Transport.Host
+		profileData["path"] = profile.Transport.Path
+	case config.Quic:
+		profileData["type"] = profile.Transport.HeaderType
+		profileData["host"] = profile.Transport.QuicSecurity
+		profileData["path"] = profile.Transport.Key
+	case config.Grpc:
+		profileData["type"] = profile.Transport.Mode
+		profileData["path"] = profile.Transport.ServiceName
+	}
+
+	jsonData, err := json.Marshal(profileData)
 	if err != nil {
-		log.WithField("value", s).WithError(err).Error("error while parsing config")
-		return err
+		log.Error(err)
+		return "", err
 	}
-	log.SetLevel(ll)
-	*f = LogLevelType(s)
-	return nil
+	jsonEnc := b64.StdEncoding.EncodeToString(jsonData)
+	return "vmess://" + jsonEnc, nil
+}
+func trojanVlessProfileLink(profile *LinkType) (string, error) {
+	link := fmt.Sprintf("%s://%s@%s:%d", profile.Protocol, profile.Id, profile.Address, profile.Port)
+	url_, _ := url.Parse(link)
+	query := url_.Query()
+	query.Add("flow", profile.Flow)
+	query.Add("type", string(profile.Transport.Net))
+	query.Add("headerType", profile.Transport.HeaderType)
+	query.Add("host", profile.Transport.Host)
+	query.Add("path", profile.Transport.Path)
+	query.Add("seed", profile.Transport.Seed)
+	query.Add("quicSecurity", profile.Transport.QuicSecurity)
+	query.Add("key", profile.Transport.Key)
+	query.Add("mode", profile.Transport.Mode)
+	query.Add("serviceName", profile.Transport.ServiceName)
+	query.Add("security", profile.Transport.Tls)
+	query.Add("sni", profile.Transport.Sni)
+	query.Add("fp", string(profile.Transport.FingerPrint))
+	query.Add("alpn", profile.Transport.ALPN)
+	query.Add("pcs", profile.Transport.PeerCert)
+	if profile.Transport.AllowInsecure {
+		query.Add("allowInsecure", "1")
+		query.Add("insecure", "1")
+	}
+	url_.RawQuery = query.Encode()
+	url_.Fragment = profile.Remark
+	return url_.String(), nil
 }
