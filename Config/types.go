@@ -33,6 +33,8 @@ const (
 	Randomized FingerPrintEnumType = "randomized"
 )
 
+const Reality = "reality"
+
 type ProtocolEnumType string
 
 const (
@@ -66,6 +68,10 @@ type TransportType struct {
 	FingerPrint   FingerPrintEnumType `json:"fingerPrint"`
 	ALPN          string              `json:"alpn"`
 	PeerCert      string              `json:"peerCert"`
+	PublicKey     string              `json:"publicKey"`
+	ShortId       string              `json:"shortId"`
+	SpiderX       string              `json:"spiderX"`
+	Mldsa65Verify string              `json:"mldsa65Verify"`
 }
 type ProfileType struct {
 	Protocol  ProtocolEnumType `json:"protocol"`

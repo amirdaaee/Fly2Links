@@ -75,6 +75,14 @@ func trojanVlessProfileLink(profile *LinkType) (string, error) {
 		query.Add("allowInsecure", "1")
 		query.Add("insecure", "1")
 	}
+	if profile.Transport.Tls == config.Reality {
+		query.Add("pbk", profile.Transport.PublicKey)
+		query.Add("sid", profile.Transport.ShortId)
+		query.Add("spx", profile.Transport.SpiderX)
+		if profile.Transport.Mldsa65Verify != "" {
+			query.Add("pqv", profile.Transport.Mldsa65Verify)
+		}
+	}
 	url_.RawQuery = query.Encode()
 	url_.Fragment = profile.Remark
 	return url_.String(), nil
